@@ -594,7 +594,7 @@ function setActive(k){
 /* ====================== voz ====================== */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),MOBILE=IOS||/Android/i.test(UA);
-const DEFAULT_STT='';
+const DEFAULT_STT='https://jbnova-stt.autoparts-erp.workers.dev';
 const STT_URL=(()=>{try{const q=new URLSearchParams(location.search).get('stt');if(q){localStorage.setItem('jbnova.scout.stt',q);return q}return localStorage.getItem('jbnova.scout.stt')||DEFAULT_STT}catch(_){return DEFAULT_STT}})();
 const ENGINE=STT_URL?'whisper':(SR?'web':'none');
 const VOICE={wantOn:false,guided:false,key:null,rec:null,processed:0,fails:0,lastT:'',lastAt:0,live:false,everStarted:false,guard:0};
