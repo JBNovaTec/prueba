@@ -360,7 +360,7 @@ function parseDec(t){
   m=d.match(/\d+(\.\d+)?/);return m?m[0]:null;
 }
 function parseInt0(t){const m=wordsToDigits(t,'all').match(/\d+/);return m?m[0]:null}
-function parseGrade(t){const v=parseInt0(t);if(v==null)return null;const n=+v;return(n>=20&&n<=80)?String(n):null}
+function parseGrade(t){t=t.replace(/^\s*(un|una|el|de|con|grado|nota)\s+/i,'');const v=parseInt0(t);if(v==null)return null;const n=+v;return(n>=20&&n<=80)?String(n):null}
 function parseYear(t){const v=parseInt0(t);if(v==null)return null;let n=+v;if(n<100)n+=2000;return String(n)}
 function parseHeight(t){
   const d=wordsToDigits(t,'all');let m=d.match(/(\d)\D{0,16}?(\d{1,2})(?!\d)/);
@@ -610,6 +610,7 @@ function updateCap(){
 }
 function toWav16(chunks,rate){
   let n=0;for(const c of chunks)n+=c.length;const all=new Float32Array(n);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+  let pk=0;for(let i=0;i<n;i+=3){const a=Math.abs(all[i]);if(a>pk)pk=a}const gain=pk>0.005?Math.min(8,0.9/pk):1;if(gain>1.15)for(let i=0;i<n;i++)all[i]*=gain;
   const ratio=rate/16000,m=Math.floor(n/ratio),pcm=new Int16Array(m);
   for(let i=0;i<m;i++){const a=Math.floor(i*ratio),b=Math.min(n,Math.floor((i+1)*ratio));let sm=0;for(let j=a;j<b;j++)sm+=all[j];const v=sm/Math.max(1,b-a);pcm[i]=Math.round(Math.max(-1,Math.min(1,v))*32767)}
   const buf=new ArrayBuffer(44+m*2),dv=new DataView(buf);const w=(p,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(p+i,t.charCodeAt(i))};
@@ -619,7 +620,7 @@ function toWav16(chunks,rate){
 async function whisperStart(){
   const gen=++W.gen;
   try{
-    W.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+    W.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}});
   }catch(e){VOICE.wantOn=false;setMicUI();toast('No pude abrir el micrófono. Permítelo en el candado de la barra de direcciones (la página debe ser https).',5000);return}
   if(gen!==W.gen||!VOICE.wantOn){W.stream.getTracks().forEach(t=>t.stop());return}
   const AC=window.AudioContext||window.webkitAudioContext;W.ctx=new AC();try{await W.ctx.resume()}catch(_){}
@@ -629,11 +630,11 @@ async function whisperStart(){
   W.proc.onaudioprocess=e=>{
     if(!VOICE.wantOn)return;
     const d=new Float32Array(e.inputBuffer.getChannelData(0));let sm=0;for(let i=0;i<d.length;i++)sm+=d[i]*d[i];
-    const rms=Math.sqrt(sm/d.length),dt=d.length/W.rate,th=Math.max(0.012,W.noise*3.2);
+    const rms=Math.sqrt(sm/d.length),dt=d.length/W.rate,th=Math.max(0.008,W.noise*3);
     if(rms>th){if(!W.speaking){W.speaking=true;W.buf=W.pre.slice();W.dur=0;status('Hablando…')}W.sil=0}
     else{if(!W.speaking)W.noise=W.noise*0.95+rms*0.05;else W.sil+=dt}
-    if(W.speaking){W.buf.push(d);W.dur+=dt;if(W.sil>1.05||W.dur>28)whisperFlush()}
-    else{W.pre.push(d);if(W.pre.length>3)W.pre.shift()}
+    if(W.speaking){W.buf.push(d);W.dur+=dt;if(W.sil>0.8||W.dur>28)whisperFlush()}
+    else{W.pre.push(d);if(W.pre.length>7)W.pre.shift()}
   };
   W.src.connect(W.proc);W.proc.connect(mute);mute.connect(W.ctx.destination);
   VOICE.live=true;VOICE.everStarted=true;status('Escuchando… habla y haz una pausa al terminar');updateCap();
@@ -747,7 +748,7 @@ function handleFinal(raw){
   let next=false;
   if(/\s(siguiente|proximo)$/.test(n)&&n.split(' ').length>1){t=t.replace(/[,.\s]*(siguiente|próximo|proximo)[.!?]*$/i,'').trim();next=true}
   const p=parseField(f.type,t);
-  if(p==null){toast(f.type==='grade'?'Necesito un número del 20 al 80':'No te entendí, repítelo',2200);return}
+  if(p==null){toast((f.type==='grade'?'Necesito un número del 20 al 80. ':'No te entendí. ')+'Escuché: “'+t.slice(0,60)+'”',3500);return}
   if(f.type==='long'){const nv=joinLong(S[k],p);if(nv.length>f.max+40){toast('Se llenó el espacio de la hoja',2500);return}setVal(k,nv)}
   else setVal(k,p);
   if(next||(VOICE.guided&&f.type!=='long'))setTimeout(()=>{if(VOICE.wantOn&&VOICE.key===k)go(1)},VOICE.guided?450:0);
