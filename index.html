@@ -148,7 +148,7 @@ svg{display:block}
 .paper{width:816px;height:1056px;background:#fff;color:#141a2e;font-family:'Barlow',sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column}
 .p-head{flex:none;height:80px;background:var(--ink);color:#fff;padding:0 36px;display:flex;align-items:center;justify-content:space-between;border-bottom:5px solid var(--amber)}
 .p-head .l{display:flex;align-items:center;gap:14px}
-.p-head .mono{width:46px;height:46px;font-size:29px;border-radius:12px}
+.p-head .logo{width:58px;height:58px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}.p-head .logo svg{width:100%;height:100%;display:block}
 .p-head h1{font-family:'Barlow Condensed';font-weight:700;font-size:30px;letter-spacing:.05em;line-height:1;text-transform:uppercase}
 .p-head h1+div{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#9fb0e6;margin-top:5px}
 .p-head .r{text-align:right}
@@ -333,6 +333,7 @@ function wordsToDigits(text,mode){
   }
   return out.join(' ');
 }
+const LOGO='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="KG"><defs><radialGradient id="bg1" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f3efe6"/><stop offset="1" stop-color="#bdb5a3"/></radialGradient><radialGradient id="bg2" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a2418" stop-opacity=".34"/></radialGradient><clipPath id="bc"><circle cx="50" cy="50" r="47"/></clipPath></defs><circle cx="50" cy="50" r="47" fill="url(#bg1)"/><g clip-path="url(#bc)" fill="none" stroke-linecap="round"><path d="M20 15Q40 50 20 85M80 15Q60 50 80 85" stroke="#c4302b" stroke-width="1.6" opacity=".9"/><path d="M22.9 20.6L27.8 20.5M22.9 20.6L19.8 24.3M25.7 27.1L30.6 27.5M25.7 27.1L22.3 30.5M27.8 33.7L32.6 34.5M27.8 33.7L24.1 36.7M29.2 40.2L33.9 41.5M29.2 40.2L25.2 42.9M29.9 46.7L34.4 48.5M29.9 46.7L25.6 49.0M29.9 53.3L34.2 55.5M29.9 53.3L25.4 55.0M29.2 59.8L33.2 62.5M29.2 59.8L24.6 61.1M27.8 66.3L31.6 69.4M27.8 66.3L23.1 67.1M25.7 72.9L29.2 76.3M25.7 72.9L20.9 73.2M22.9 79.4L26.0 83.1M22.9 79.4L18.1 79.3M77.1 20.6L80.2 24.3M77.1 20.6L72.2 20.5M74.3 27.1L77.7 30.5M74.3 27.1L69.4 27.5M72.2 33.7L75.9 36.7M72.2 33.7L67.4 34.5M70.8 40.2L74.8 42.9M70.8 40.2L66.1 41.5M70.1 46.7L74.4 49.0M70.1 46.7L65.6 48.5M70.1 53.3L74.6 55.0M70.1 53.3L65.8 55.5M70.8 59.8L75.4 61.1M70.8 59.8L66.8 62.5M72.2 66.3L76.9 67.1M72.2 66.3L68.4 69.4M74.3 72.9L79.1 73.2M74.3 72.9L70.8 76.3M77.1 79.4L81.9 79.3M77.1 79.4L74.0 83.1" stroke="#c4302b" stroke-width="1.5"/></g><circle cx="50" cy="50" r="47" fill="url(#bg2)"/><ellipse cx="36" cy="25" rx="15" ry="8" fill="#fff" opacity=".45" transform="rotate(-28 36 25)"/><text x="50" y="64" text-anchor="middle" font-family="\'Barlow Condensed\',Impact,sans-serif" font-weight="700" font-size="40" letter-spacing="1" fill="#1747c9" stroke="#fff" stroke-width=".9" paint-order="stroke">KG</text></svg>';
 const SMALL=new Set(['de','del','la','las','los','el','y','e','da','do','van','von']);
 const ACR=new Set(['hs','tx','fl','ca','ny','nj','az','nv','pr','rd','usa','ss','dh','cf','lf','rf','ee','uu','eeuu','vzla','jb','ofp']);
 function titleCase(t){return t.trim().split(/\s+/).map((w,i)=>{const l=w.toLowerCase();if(/\d/.test(w))return w.toUpperCase();if(ACR.has(l.replace(/\./g,'')))return w.toUpperCase();if(i>0&&SMALL.has(l))return l;return l.charAt(0).toUpperCase()+l.slice(1)}).join(' ')}
@@ -495,7 +496,7 @@ function renderPaper(s){
   const formula=o.n?`(${o.list.join(' + ')}) ÷ ${o.n} = ${o.avg.toFixed(1).replace('.0','')}`:'';
   const ph=s.photo?`style="background-image:url(${s.photo})"`:'';
   document.getElementById('paper').innerHTML=`
-  <div class="p-head"><div class="l"><span class="mono">JB</span><div><h1>Reporte de scouting</h1><div>Jugador de posición · Escala 20-80 · OFP</div></div></div>
+  <div class="p-head"><div class="l"><span class="logo">${LOGO}</span><div><h1>Reporte de scouting</h1><div>Jugador de posición · Escala 20-80 · OFP</div></div></div>
     <div class="r"><b>20–80</b><span>Escala de evaluación</span></div></div>
   <div class="p-body">
     <div class="pl"><div class="ph" ${ph}>${s.photo?'':'FOTO'}</div>
