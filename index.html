@@ -280,7 +280,7 @@ table.ms{width:100%;border-collapse:collapse}
 <div id="cap" role="status" aria-live="polite">
   <span class="rd"></span>
   <div class="tx"><div class="fl" id="capF">—</div><div class="hr mut" id="capT">Escuchando…</div><div class="cm" id="capC"></div></div>
-  <button class="btn" id="capStop">Detener</button>
+  <button class="btn pri" id="capGo" style="display:none">Hablar</button><button class="btn" id="capStop">Detener</button>
 </div>
 
 <div id="veil"></div>
@@ -335,13 +335,13 @@ function wordsToDigits(text,mode){
 }
 const SMALL=new Set(['de','del','la','las','los','el','y','e','da','do','van','von']);
 const ACR=new Set(['hs','tx','fl','ca','ny','nj','az','nv','pr','rd','usa','ss','dh','cf','lf','rf','ee','uu','eeuu','vzla','jb','ofp']);
-function titleCase(t){return t.trim().split(/\s+/).map((w,i)=>{const l=w.toLowerCase();if(ACR.has(l.replace(/\./g,'')))return w.toUpperCase();if(i>0&&SMALL.has(l))return l;return l.charAt(0).toUpperCase()+l.slice(1)}).join(' ')}
+function titleCase(t){return t.trim().split(/\s+/).map((w,i)=>{const l=w.toLowerCase();if(/\d/.test(w))return w.toUpperCase();if(ACR.has(l.replace(/\./g,'')))return w.toUpperCase();if(i>0&&SMALL.has(l))return l;return l.charAt(0).toUpperCase()+l.slice(1)}).join(' ')}
 const cap1=t=>{t=t.trim();return t.charAt(0).toUpperCase()+t.slice(1)};
 const MONTHS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const pad=n=>String(n).padStart(2,'0');
 const todayStr=()=>{const d=new Date();return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()};
 
-const POS=[[/(lanzador|pitcher)\s*(zurdo|izquierdo)|lhp/,'LHP'],[/(lanzador|pitcher)\s*(derecho)|rhp/,'RHP'],[/lanzador|pitcher|^p$/,'P'],[/short\s*stop|shortstop|campo\s*corto|paracorto|parador\s*en\s*corto|^ss$|^corto$/,'SS'],
+const POS=[[/(lanzador|pitcher)\s*(zurdo|izquierdo)|lhp/,'LHP'],[/(lanzador|pitcher)\s*(derecho)|rhp/,'RHP'],[/lanzador|pitcher|^p$/,'P'],[/short\s*stop|shortstop|chor\s*stop|sho\s*stop|campo\s*corto|paracorto|parador\s*en\s*corto|^ss$|^corto$/,'SS'],
  [/primera|^1b$|first/,'1B'],[/segunda|^2b$|second/,'2B'],[/tercera|^3b$|third/,'3B'],[/receptor|catcher|^c$/,'C'],
  [/bateador\s*designado|designado|^dh$/,'DH'],[/jardinero\s*izquierdo|left\s*field|izquierdo|^lf$/,'LF'],[/jardinero\s*central|center\s*field|central|^cf$/,'CF'],[/jardinero\s*derecho|right\s*field|^rf$/,'RF'],
  [/jardinero|outfield|^of$/,'OF'],[/infielder|infield|cuadro|^inf$/,'INF']];
@@ -375,8 +375,23 @@ function parseDate(t){
   if(m){let y=+m[3];if(y<100)y+=2000;return pad(+m[1])+'/'+pad(+m[2])+'/'+y}
   return cap1(t);
 }
+const BB=[
+ [/\b(?:short\s*stop|shortstop|chor\s*stop|sho\s*stop|campo\s*corto|paracorto|parador\s*en\s*corto)\b/gi,'SS'],
+ [/\bprimera\s+base\b/gi,'1B'],[/\bsegunda\s+base\b/gi,'2B'],[/\btercera\s+base\b/gi,'3B'],
+ [/\bjardinero\s+izquierdo\b/gi,'LF'],[/\bjardinero\s+central\b/gi,'CF'],[/\bjardinero\s+derecho\b/gi,'RF'],
+ [/\bex(?:it|is|i)?\s*(?:velo|belo|velocity|velocidad\s+de\s+salida)\b/gi,'exit velo'],
+ [/\bgap\s*(?:to|tu|a|2)\s*gap\b/gi,'gap-to-gap'],
+ [/\b(?:fast\s*ball|fas\s*bol|bola\s+r[aá]pida)\b/gi,'fastball'],
+ [/\bsl[aá]i?der\b/gi,'slider'],[/\bchange\s*up\b/gi,'changeup'],[/\bcurve\s*ball\b/gi,'curveball'],
+ [/\bback\s*hand\b/gi,'backhand'],[/\bfoot\s*work\b/gi,'footwork'],[/\bshow\s*case\b/gi,'showcase'],
+ [/\b(?:plas|plos|pluss)\b/gi,'plus'],[/\b(?:average|averach|abg)\b/gi,'avg'],
+ [/\bmillas(?:\s+por\s+hora)?\b/gi,'mph'],[/\blibras\b/gi,'lbs'],
+ [/\bpop\s*(?:time|taim|tiempo)\b/gi,'pop time'],[/\bdoble\s+play\b/gi,'doble play'],
+ [/\bbate\s+r[aá]pido\b/gi,'bate rápido']
+];
+const bb=t=>BB.reduce((a,[r,x])=>a.replace(r,x),t);
 function cleanLong(t){
-  t=wordsToDigits(t,'text');
+  t=wordsToDigits(bb(t),'text');
   t=t.replace(/(\d+)\s*punto\s*((?:\d+\s*)+)/gi,(a,b,c)=>b+'.'+c.replace(/\s+/g,'')+(/\s$/.test(c)?' ':''))
      .replace(/\s*\b(?:punto final|punto y aparte)\b[.,]?/gi,'.')
      .replace(/\s*\bdos puntos\b/gi,':').replace(/\s*\bcoma\b/gi,',').replace(/\s*\bpunto y coma\b/gi,';');
@@ -394,8 +409,8 @@ function parseField(type,t){
     case 'date':return parseDate(t);
     case 'pos':return parsePos(t);
     case 'bt':return parseBT(t);
-    case 'title':return titleCase(t);
-    case 'text':return cap1(t.replace(/[.]+$/,''));
+    case 'title':return titleCase(bb(t));
+    case 'text':return cap1(bb(t).replace(/[.]+$/,''));
     case 'long':return cleanLong(t);
   }
   return t;
@@ -577,9 +592,71 @@ function setActive(k){
 /* ====================== voz ====================== */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),MOBILE=IOS||/Android/i.test(UA);
-const VOICE={wantOn:false,guided:false,key:null,rec:null,processed:0,fails:0,lastT:'',lastAt:0};
+const DEFAULT_STT='';
+const STT_URL=(()=>{try{const q=new URLSearchParams(location.search).get('stt');if(q){localStorage.setItem('jbnova.scout.stt',q);return q}return localStorage.getItem('jbnova.scout.stt')||DEFAULT_STT}catch(_){return DEFAULT_STT}})();
+const ENGINE=STT_URL?'whisper':(SR?'web':'none');
+const VOICE={wantOn:false,guided:false,key:null,rec:null,processed:0,fails:0,lastT:'',lastAt:0,live:false,everStarted:false,guard:0};
+const STT_ONLY_HALLU=/subtitul|gracias por ver|amara\.org|suscr[ií]be|suscribete|musica$/i;
+const W={ctx:null,stream:null,proc:null,src:null,buf:[],pre:[],speaking:false,sil:0,dur:0,noise:0.006,rate:48000,chain:Promise.resolve(),gen:0};
+function status(t){const e=document.getElementById('capT');e.textContent=t;e.classList.add('mut')}
+function updateCap(){
+  const go=document.getElementById('capGo');
+  const need=VOICE.wantOn&&ENGINE==='web'&&!VOICE.live&&VOICE.paused;
+  go.style.display=need?'':'none';
+  if(need)status('Toca “Hablar” y di tu frase');
+}
+function toWav16(chunks,rate){
+  let n=0;for(const c of chunks)n+=c.length;const all=new Float32Array(n);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+  const ratio=rate/16000,m=Math.floor(n/ratio),pcm=new Int16Array(m);
+  for(let i=0;i<m;i++){const a=Math.floor(i*ratio),b=Math.min(n,Math.floor((i+1)*ratio));let sm=0;for(let j=a;j<b;j++)sm+=all[j];const v=sm/Math.max(1,b-a);pcm[i]=Math.round(Math.max(-1,Math.min(1,v))*32767)}
+  const buf=new ArrayBuffer(44+m*2),dv=new DataView(buf);const w=(p,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(p+i,t.charCodeAt(i))};
+  w(0,'RIFF');dv.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,m*2,true);
+  new Int16Array(buf,44,m).set(pcm);return new Blob([buf],{type:'audio/wav'});
+}
+async function whisperStart(){
+  const gen=++W.gen;
+  try{
+    W.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+  }catch(e){VOICE.wantOn=false;setMicUI();toast('No pude abrir el micrófono. Permítelo en el candado de la barra de direcciones (la página debe ser https).',5000);return}
+  if(gen!==W.gen||!VOICE.wantOn){W.stream.getTracks().forEach(t=>t.stop());return}
+  const AC=window.AudioContext||window.webkitAudioContext;W.ctx=new AC();try{await W.ctx.resume()}catch(_){}
+  W.rate=W.ctx.sampleRate;W.src=W.ctx.createMediaStreamSource(W.stream);W.proc=W.ctx.createScriptProcessor(4096,1,1);
+  W.buf=[];W.pre=[];W.speaking=false;W.sil=0;W.dur=0;
+  const mute=W.ctx.createGain();mute.gain.value=0;
+  W.proc.onaudioprocess=e=>{
+    if(!VOICE.wantOn)return;
+    const d=new Float32Array(e.inputBuffer.getChannelData(0));let sm=0;for(let i=0;i<d.length;i++)sm+=d[i]*d[i];
+    const rms=Math.sqrt(sm/d.length),dt=d.length/W.rate,th=Math.max(0.012,W.noise*3.2);
+    if(rms>th){if(!W.speaking){W.speaking=true;W.buf=W.pre.slice();W.dur=0;status('Hablando…')}W.sil=0}
+    else{if(!W.speaking)W.noise=W.noise*0.95+rms*0.05;else W.sil+=dt}
+    if(W.speaking){W.buf.push(d);W.dur+=dt;if(W.sil>1.05||W.dur>28)whisperFlush()}
+    else{W.pre.push(d);if(W.pre.length>3)W.pre.shift()}
+  };
+  W.src.connect(W.proc);W.proc.connect(mute);mute.connect(W.ctx.destination);
+  VOICE.live=true;VOICE.everStarted=true;status('Escuchando… habla y haz una pausa al terminar');updateCap();
+}
+function whisperFlush(){
+  const dur=W.dur,chunks=W.buf;W.buf=[];W.speaking=false;W.sil=0;W.dur=0;
+  if(dur<0.45){status('Escuchando…');return}
+  const blob=toWav16(chunks,W.rate);status('Procesando…');
+  W.chain=W.chain.then(async()=>{
+    try{
+      const r=await fetch(STT_URL,{method:'POST',headers:{'Content-Type':'audio/wav'},body:blob});
+      if(!r.ok)throw new Error(r.status);const j=await r.json();const t=(j.text||'').trim();
+      if(t&&!STT_ONLY_HALLU.test(t))handleFinal(t);else if(VOICE.wantOn)status('Escuchando…');
+    }catch(err){toast('No pude convertir la voz a texto ('+(err.message||'error')+'). Revisa tu conexión.',3500);if(VOICE.wantOn)status('Escuchando…')}
+  });
+}
+function whisperStop(){
+  W.gen++;try{if(W.proc){W.proc.onaudioprocess=null;W.proc.disconnect()}}catch(_){}
+  try{if(W.src)W.src.disconnect()}catch(_){}
+  try{if(W.stream)W.stream.getTracks().forEach(t=>t.stop())}catch(_){}
+  try{if(W.ctx)W.ctx.close()}catch(_){}
+  W.proc=W.src=W.stream=W.ctx=null;W.buf=[];W.pre=[];W.speaking=false;
+}
 function toast(m,ms){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 function setMicUI(){
+  updateCap();
   document.querySelectorAll('.mic').forEach(b=>b.classList.toggle('on',VOICE.wantOn&&b.dataset.k===VOICE.key));
   const cap=document.getElementById('cap');cap.classList.toggle('show',VOICE.wantOn);
   if(VOICE.wantOn){document.getElementById('capF').textContent=FIELDS[VOICE.key].label;
@@ -592,28 +669,34 @@ function focusField(k){
 }
 function showHeard(t,reset){const e=document.getElementById('capT');e.textContent=t||(reset?'Escuchando…':e.textContent);e.classList.toggle('mut',!t)}
 function startVoice(k,guided){
-  if(!SR){toast('Este navegador no tiene dictado. Usa Chrome, Edge o Safari.',3500);return}
-  stopVoice(true);VOICE.guided=!!guided;VOICE.key=k;VOICE.wantOn=true;VOICE.fails=0;
-  focusField(k);makeRec();
+  if(ENGINE==='none'){toast('Este navegador no tiene dictado integrado. Abre la página en Chrome, Edge o Safari.',4500);return}
+  stopVoice(true);VOICE.guided=!!guided;VOICE.key=k;VOICE.wantOn=true;VOICE.fails=0;VOICE.paused=false;VOICE.live=false;VOICE.everStarted=false;
+  focusField(k);if(ENGINE==='whisper')whisperStart();else makeRec();
 }
 function makeRec(){
   const r=new SR();r.lang=IOS?'es-MX':'es-VE';r.continuous=!MOBILE;r.interimResults=true;r.maxAlternatives=1;
   VOICE.processed=0;VOICE.rec=r;
+  r.onstart=()=>{VOICE.live=true;VOICE.everStarted=true;VOICE.paused=false;clearTimeout(VOICE.guard);updateCap();if(document.getElementById('capT').textContent.startsWith('Toca'))showHeard('',true)};
   r.onresult=onResult;
   r.onerror=e=>{
+    if((e.error==='not-allowed'||e.error==='service-not-allowed')&&MOBILE&&VOICE.everStarted){VOICE.paused=true;VOICE.live=false;updateCap();return}
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){VOICE.wantOn=false;toast('El micrófono está bloqueado. Permítelo en el candado de la barra de direcciones. Funciona en páginas https.',5000)}
     else if(e.error==='audio-capture'){VOICE.wantOn=false;toast('No encuentro un micrófono.',3500)}
     else if(e.error!=='no-speech'&&e.error!=='aborted')VOICE.fails++;
   };
   r.onend=()=>{
-    if(VOICE.wantOn&&VOICE.fails<6){setTimeout(()=>{if(VOICE.wantOn){try{makeRec()}catch(_){VOICE.wantOn=false;endUI()}}},MOBILE?200:120)}
+    VOICE.live=false;
+    if(VOICE.wantOn&&VOICE.fails<6){
+      if(MOBILE){clearTimeout(VOICE.guard);VOICE.guard=setTimeout(()=>{if(VOICE.wantOn&&!VOICE.live){VOICE.paused=true;updateCap()}},1500)}
+      setTimeout(()=>{if(VOICE.wantOn&&!VOICE.live&&!VOICE.paused){try{makeRec()}catch(_){VOICE.paused=true;updateCap()}}},MOBILE?400:120);
+    }
     else{VOICE.wantOn=false;endUI()}
   };
   try{r.start()}catch(_){}
 }
 function endUI(){OVER=null;renderPaper(S);setMicUI()}
 function stopVoice(silent){
-  const k=VOICE.key;VOICE.wantOn=false;
+  const k=VOICE.key;VOICE.wantOn=false;VOICE.live=false;VOICE.paused=false;clearTimeout(VOICE.guard);whisperStop();
   if(VOICE.rec){try{VOICE.rec.onend=null;VOICE.rec.onresult=null;VOICE.rec.abort()}catch(_){}VOICE.rec=null}
   if(k&&FIELDS[k]&&FIELDS[k].type==='long'&&S[k]&&!/[.!?]$/.test(S[k].trim())){S[k]=S[k].trim()+'.';const el=document.getElementById('in_'+k);if(el)el.value=S[k]}
   OVER=null;renderPaper(S);syncDerived();touch();setMicUI();
@@ -692,7 +775,7 @@ function init(){
   buildForm();
   const draft=lsGet(LS_DRAFT,null);if(draft&&hasContent(draft))S=Object.assign(blank(),draft);
   syncInputs();renderPaper(S);fit();
-  if(!SR)document.getElementById('nosr').style.display='block';
+  if(ENGINE==='none')document.getElementById('nosr').style.display='block';
 
   const ed=document.getElementById('editor');
   ed.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;
@@ -705,6 +788,7 @@ function init(){
     if(VOICE.wantOn){stopVoice();return}
     const first=ORDER.find(k=>!S[k]&&k!=='date')||ORDER[0];startVoice(first,true)};
   document.getElementById('capStop').onclick=()=>stopVoice();
+  document.getElementById('capGo').onclick=()=>{VOICE.paused=false;VOICE.fails=0;try{makeRec()}catch(_){}};
   document.getElementById('bPhoto').onclick=()=>document.getElementById('file').click();
   document.getElementById('pbox').onclick=()=>document.getElementById('file').click();
   document.getElementById('file').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''};
@@ -735,7 +819,7 @@ function doPrint(){
   ACTIVE=null;OVER=null;renderPaper(S);document.title=printTitle();
   setTimeout(()=>{window.print();document.body.dataset.tab=prev},60);
 }
-window.JBS={parseField,wordsToDigits,ofp,roleOf,ORDER,FIELDS,get S(){return S},setVal,renderPaper,handleFinal,VOICE,startVoice};
+window.JBS={ENGINE,toWav16,whisperFlush,W,parseField,wordsToDigits,ofp,roleOf,ORDER,FIELDS,get S(){return S},setVal,renderPaper,handleFinal,VOICE,startVoice};
 init();
 </script>
 </body>
