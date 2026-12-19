@@ -576,6 +576,7 @@ function setActive(k){
 
 /* ====================== voz ====================== */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),MOBILE=IOS||/Android/i.test(UA);
 const VOICE={wantOn:false,guided:false,key:null,rec:null,processed:0,fails:0,lastT:'',lastAt:0};
 function toast(m,ms){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 function setMicUI(){
@@ -596,7 +597,7 @@ function startVoice(k,guided){
   focusField(k);makeRec();
 }
 function makeRec(){
-  const r=new SR();r.lang='es-VE';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  const r=new SR();r.lang=IOS?'es-MX':'es-VE';r.continuous=!MOBILE;r.interimResults=true;r.maxAlternatives=1;
   VOICE.processed=0;VOICE.rec=r;
   r.onresult=onResult;
   r.onerror=e=>{
@@ -605,7 +606,7 @@ function makeRec(){
     else if(e.error!=='no-speech'&&e.error!=='aborted')VOICE.fails++;
   };
   r.onend=()=>{
-    if(VOICE.wantOn&&VOICE.fails<6){setTimeout(()=>{if(VOICE.wantOn){try{makeRec()}catch(_){VOICE.wantOn=false;endUI()}}},120)}
+    if(VOICE.wantOn&&VOICE.fails<6){setTimeout(()=>{if(VOICE.wantOn){try{makeRec()}catch(_){VOICE.wantOn=false;endUI()}}},MOBILE?200:120)}
     else{VOICE.wantOn=false;endUI()}
   };
   try{r.start()}catch(_){}
