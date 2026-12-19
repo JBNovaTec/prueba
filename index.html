@@ -637,7 +637,12 @@ async function whisperStart(){
   };
   W.src.connect(W.proc);W.proc.connect(mute);mute.connect(W.ctx.destination);
   VOICE.live=true;VOICE.everStarted=true;status('Escuchando… habla y haz una pausa al terminar');updateCap();
+  keepAwake();
 }
+let WL=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&VOICE.wantOn&&ENGINE==='whisper'){keepAwake();try{if(W.ctx&&W.ctx.state!=='running')W.ctx.resume()}catch(_){}}});
+setInterval(()=>{try{if(VOICE.wantOn&&W.ctx&&W.ctx.state==='suspended')W.ctx.resume()}catch(_){}},2000);
 function whisperFlush(){
   const dur=W.dur,chunks=W.buf;W.buf=[];W.speaking=false;W.sil=0;W.dur=0;
   if(dur<0.45){status('Escuchando…');return}
@@ -651,6 +656,7 @@ function whisperFlush(){
   });
 }
 function whisperStop(){
+  try{if(WL){WL.release();WL=null}}catch(_){}
   W.gen++;try{if(W.proc){W.proc.onaudioprocess=null;W.proc.disconnect()}}catch(_){}
   try{if(W.src)W.src.disconnect()}catch(_){}
   try{if(W.stream)W.stream.getTracks().forEach(t=>t.stop())}catch(_){}
